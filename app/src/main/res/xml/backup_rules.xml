@@ -6,8 +6,10 @@
    See https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="sharedpref" path="guide_emergency_contact.xml" />
+    <exclude domain="sharedpref" path="guide_learning_progress.xml" />
+    <exclude domain="sharedpref" path="guide_haptic_settings.xml" />
+    <exclude domain="sharedpref" path="guide_message_settings.xml" />
+    <exclude domain="sharedpref" path="guide_theme_settings.xml" />
 </full-backup-content>
+

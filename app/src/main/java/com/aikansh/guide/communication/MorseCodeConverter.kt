@@ -17,25 +17,41 @@ object MorseCodeConverter {
         .uppercase()
         .trim()
         .split(Regex("\\s+"))
-        .joinToString(" / ") { word ->
-            word.mapNotNull(alphabet::get).joinToString(" ")
+        .mapNotNull { word ->
+            word.mapNotNull(alphabet::get)
+                .joinToString(" ")
+                .takeIf { it.isNotBlank() }
         }
+        .joinToString(" / ")
 
-    fun vibrationPattern(message: String, unitMillis: Long): LongArray {
+    fun unsupportedCharacters(message: String): Set<Char> = message
+        .uppercase()
+        .filter { !it.isWhitespace() && it !in alphabet }
+        .toSet()
+
+    fun vibrationPattern(
+        message: String,
+        unitMillis: Long = MorsePlaybackPlanner.DEFAULT_UNIT_MILLIS
+    ): LongArray {
+        val safeUnit = unitMillis.coerceIn(
+            MorsePlaybackPlanner.MIN_UNIT_MILLIS,
+            MorsePlaybackPlanner.MAX_UNIT_MILLIS
+        )
         val pattern = mutableListOf(0L)
         val words = message.uppercase().trim().split(Regex("\\s+"))
 
         words.forEachIndexed { wordIndex, word ->
             word.mapNotNull(alphabet::get).forEachIndexed { letterIndex, letter ->
                 letter.forEachIndexed { markIndex, mark ->
-                    pattern += if (mark == '.') unitMillis else unitMillis * 3
-                    pattern += if (markIndex == letter.lastIndex) unitMillis * 3 else unitMillis
+                    pattern += if (mark == '.') safeUnit else safeUnit * 3
+                    pattern += if (markIndex == letter.lastIndex) safeUnit * 3 else safeUnit
                 }
                 if (letterIndex == word.lastIndex && wordIndex != words.lastIndex) {
-                    pattern[pattern.lastIndex] += unitMillis * 4
+                    pattern[pattern.lastIndex] += safeUnit * 4
                 }
             }
         }
         return pattern.toLongArray()
     }
 }
+
