@@ -14,10 +14,42 @@ class MorseHapticPlayer(context: Context) {
         context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
     }
 
-    fun play(message: String, unitMillis: Long = 120L) {
-        if (!vibrator.hasVibrator()) return
+    fun canVibrate(): Boolean = vibrator.hasVibrator()
 
-        val pattern = MorseCodeConverter.vibrationPattern(message, unitMillis)
+    fun play(message: String, unitMillis: Long = MorsePlaybackPlanner.DEFAULT_UNIT_MILLIS): Boolean {
+        if (!canVibrate()) return false
+
+        val safeUnit = unitMillis.coerceIn(
+            MorsePlaybackPlanner.MIN_UNIT_MILLIS,
+            MorsePlaybackPlanner.MAX_UNIT_MILLIS
+        )
+        if (!MorsePlaybackPlanner.create(message, safeUnit).isWithinSafetyLimit) return false
+        val pattern = MorseCodeConverter.vibrationPattern(message, safeUnit)
+        vibrate(pattern)
+        return true
+    }
+
+    fun cue(cue: HapticCue, unitMillis: Long = MorsePlaybackPlanner.DEFAULT_UNIT_MILLIS): Boolean {
+        if (!canVibrate()) return false
+        val unit = unitMillis.coerceIn(
+            MorsePlaybackPlanner.MIN_UNIT_MILLIS,
+            MorsePlaybackPlanner.MAX_UNIT_MILLIS
+        )
+        val pattern = when (cue) {
+            HapticCue.Start -> longArrayOf(0L, unit, unit)
+            HapticCue.Complete -> longArrayOf(0L, unit * 3)
+            HapticCue.Error -> longArrayOf(0L, unit * 3, unit, unit * 3)
+            HapticCue.Emergency -> longArrayOf(0L, unit * 3, unit, unit * 3, unit, unit * 3)
+            HapticCue.Pause -> longArrayOf(0L, unit, unit * 3)
+            HapticCue.Resume -> longArrayOf(0L, unit, unit)
+        }
+        vibrate(pattern)
+        return true
+    }
+
+    fun stop() = vibrator.cancel()
+
+    private fun vibrate(pattern: LongArray) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
         } else {
@@ -25,6 +57,14 @@ class MorseHapticPlayer(context: Context) {
             vibrator.vibrate(pattern, -1)
         }
     }
-
-    fun stop() = vibrator.cancel()
 }
+
+enum class HapticCue {
+    Start,
+    Complete,
+    Error,
+    Emergency,
+    Pause,
+    Resume
+}
+

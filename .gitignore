@@ -15,3 +15,8 @@
 local.properties
 /.idea/
 /design-reference/
+/.kotlin/
+/.gradle-local/
+/.java-temp/
+# Temporary Gradle cache copies are outside the repository and must not be tracked.
+
